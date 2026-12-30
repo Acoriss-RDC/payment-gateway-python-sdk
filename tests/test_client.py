@@ -337,6 +337,31 @@ class TestGetPayment:
         assert exc_info.value.message == "Payment not found"
 
 
+class TestApiErrorFormats:
+    """Test errors through real HTTP responses."""
+
+    @pytest.mark.parametrize(
+        ("status", "body", "message"),
+        [
+            (404, b'[{"message": "Session not found"}]', "Session not found"),
+            (429, b'{"error": "Too Many Requests", "message": "Rate limit exceeded."}', "Rate limit exceeded."),
+            (502, b"<html>Bad gateway</html>", "502 Server Error"),
+        ],
+    )
+    def test_raises_api_error(self, mocker: MockerFixture, status: int, body: bytes, message: str) -> None:
+        """Test that every error body format raises APIError."""
+        response = requests.Response()
+        response.status_code = status
+        response._content = body
+        mocker.patch("requests.get", return_value=response)
+        client = PaymentGatewayClient(api_key="test-key", api_secret="test-secret")
+
+        with pytest.raises(APIError, match=message) as exc_info:
+            client.get_payment("sess_123")
+
+        assert exc_info.value.status == status
+
+
 class TestUtilityMethods:
     """Test utility methods."""
 

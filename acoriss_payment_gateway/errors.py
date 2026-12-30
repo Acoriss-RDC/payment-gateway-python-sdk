@@ -3,6 +3,22 @@
 from typing import Any, Dict, Optional
 
 
+def error_message(data: Any) -> Optional[str]:
+    """Extract a readable message from an API error body.
+
+    The API answers with either ``{"message": ...}`` or a list of issues such as
+    ``[{"path": ["amount"], "message": ...}]``.
+    """
+    messages = []
+    for issue in data if isinstance(data, list) else [data]:
+        if not isinstance(issue, dict) or not isinstance(issue.get("message"), str):
+            continue
+        path = issue.get("path")
+        field = ".".join(str(part) for part in path) if isinstance(path, list) else ""
+        messages.append(f"{field}: {issue['message']}" if field else issue["message"])
+    return "; ".join(messages) or None
+
+
 class APIError(Exception):
     """Exception raised when API requests fail."""
 

@@ -165,12 +165,14 @@ class PaymentGatewayClient:
             "X-SIGNATURE": signature,
         }
 
+        timeout = self.direct_timeout if mode == "direct" else self.timeout
+
         try:
             response = requests.post(
                 f"{self.base_url}/sessions",
                 data=raw_body,
                 headers=headers,
-                timeout=self.direct_timeout if mode == "direct" else self.timeout,
+                timeout=timeout,
             )
             response.raise_for_status()
             data = response.json()

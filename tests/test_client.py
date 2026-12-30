@@ -56,6 +56,16 @@ class TestClientInitialization:
         )
         assert client.base_url == "https://custom.example.com/api"
 
+    def test_init_with_base_url_trailing_slash(self) -> None:
+        """Test that a trailing slash in the base URL is accepted."""
+        client = PaymentGatewayClient(api_key="test-key", base_url="https://custom.example.com/api/")
+        assert client.base_url == "https://custom.example.com/api"
+
+    def test_init_with_unknown_environment(self) -> None:
+        """Test that a wrong environment fails with a clear error."""
+        with pytest.raises(ValueError, match="'production'"):
+            PaymentGatewayClient(api_key="test-key", environment="production")  # type: ignore[arg-type]
+
     def test_init_without_secret_or_signer(self) -> None:
         """Test client initialization without secret or signer."""
         client = PaymentGatewayClient(api_key="test-key")

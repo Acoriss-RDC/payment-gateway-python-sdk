@@ -43,10 +43,13 @@ class PaymentGatewayClient:
             timeout: Request timeout in seconds (default: 15.0)
 
         Raises:
-            ValueError: If neither api_secret nor signer is provided
+            ValueError: If the environment is unknown and no base_url is given
         """
+        if not base_url and environment not in BASE_URLS:
+            raise ValueError(f"Unknown environment {environment!r}. Use 'sandbox' or 'live'.")
+
         self.api_key = api_key
-        self.base_url = base_url or BASE_URLS[environment]
+        self.base_url = (base_url or BASE_URLS[environment]).rstrip("/")
         self.timeout = timeout
 
         # Set up signer

@@ -2,6 +2,7 @@
 
 import json
 from typing import Any, Dict, Optional
+from urllib.parse import quote
 
 import requests
 from requests.exceptions import RequestException
@@ -186,7 +187,7 @@ class PaymentGatewayClient:
 
         try:
             response = requests.get(
-                f"{self.base_url}/sessions/{payment_id}",
+                f"{self.base_url}/sessions/{quote(payment_id, safe='')}",
                 headers=headers,
                 timeout=self.timeout,
             )

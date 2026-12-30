@@ -289,6 +289,13 @@ class TestGetPayment:
         assert len(payment["services"]) == 1
         assert mock_get.called
 
+    def test_get_payment_escapes_id(self, mocker: MockerFixture) -> None:
+        """Test that the payment ID cannot change the request path."""
+        mock_get = mocker.patch("requests.get")
+        mock_get.return_value.json.return_value = {}
+        PaymentGatewayClient(api_key="k", api_secret="s").get_payment("a/../b?x")
+        assert mock_get.call_args[0][0].endswith("/sessions/a%2F..%2Fb%3Fx")
+
     def test_get_payment_without_signature_raises(self) -> None:
         """Test that getting payment without signature raises ValueError."""
         client = PaymentGatewayClient(api_key="test-key")

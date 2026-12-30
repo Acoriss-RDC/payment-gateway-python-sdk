@@ -99,7 +99,6 @@ class PaymentGatewayClient:
             "amount": amount,
             "currency": currency,
             "customer": customer,
-            "serviceId": service_id,
         }
 
         if description is not None:

@@ -1,5 +1,7 @@
 """Tests for the client module."""
 
+import json
+
 import pytest
 import requests
 from pytest_mock import MockerFixture
@@ -146,6 +148,19 @@ class TestCreateSession:
         )
 
         assert session["id"] == "sess_123"
+
+    def test_create_session_omits_unset_fields(self, mocker: MockerFixture) -> None:
+        """Test that unset optional fields are left out: the API rejects null."""
+        mock_response = mocker.Mock()
+        mock_response.json.return_value = {"id": "sess_123"}
+        mock_post = mocker.patch("requests.post", return_value=mock_response)
+        client = PaymentGatewayClient(api_key="test-key", api_secret="test-secret")
+
+        client.create_session(amount=5000, currency="USD", customer={"email": "a@example.com"})
+        assert set(json.loads(mock_post.call_args[1]["data"])) == {"amount", "currency", "customer"}
+
+        client.create_session(amount=5000, currency="USD", customer={}, service_id="SV1")
+        assert json.loads(mock_post.call_args[1]["data"])["serviceId"] == "SV1"
 
     def test_create_session_without_signature_raises(self) -> None:
         """Test that creating session without signature raises ValueError."""

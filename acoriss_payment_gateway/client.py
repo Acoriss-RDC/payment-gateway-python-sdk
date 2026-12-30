@@ -1,7 +1,7 @@
 """Main client for the Acoriss Payment Gateway SDK."""
 
 import json
-from typing import Any, Dict, Optional, Union
+from typing import Any, Dict, List, Optional, Union
 from urllib.parse import quote
 
 import requests
@@ -12,14 +12,21 @@ from acoriss_payment_gateway.errors import APIError, error_message
 from acoriss_payment_gateway.signer import HmacSha256Signer, SignerInterface
 from acoriss_payment_gateway.types import (
     Environment,
+    MobileMoney,
+    MobileMoneyProvider,
     PaymentSessionResponse,
     RetrievePaymentResponse,
+    SessionMode,
 )
 
 BASE_URLS: Dict[Environment, str] = {
     "sandbox": "https://sandbox.checkout.rdcard.net/api/v1",
     "live": "https://checkout.rdcard.net/api/v1",
 }
+
+DEFAULT_TIMEOUT = 15.0
+# A direct session makes several gateway calls before it answers
+DIRECT_TIMEOUT = 60.0
 
 USER_AGENT = f"acoriss-payment-gateway-python/{__version__}"
 
@@ -34,7 +41,7 @@ class PaymentGatewayClient:
         environment: Environment = "sandbox",
         base_url: Optional[str] = None,
         signer: Optional[SignerInterface] = None,
-        timeout: float = 15.0,
+        timeout: Optional[float] = None,
     ) -> None:
         """Initialize the Payment Gateway client.
 
@@ -44,7 +51,7 @@ class PaymentGatewayClient:
             environment: Environment to use ("sandbox" or "live")
             base_url: Optional override for base URL (ignores environment if provided)
             signer: Optional custom signer implementation
-            timeout: Request timeout in seconds (default: 15.0)
+            timeout: Request timeout in seconds (default: 15.0, or 60.0 to create a direct session)
 
         Raises:
             ValueError: If the environment is unknown and no base_url is given
@@ -54,7 +61,8 @@ class PaymentGatewayClient:
 
         self.api_key = api_key
         self.base_url = (base_url or BASE_URLS[environment]).rstrip("/")
-        self.timeout = timeout
+        self.timeout = DEFAULT_TIMEOUT if timeout is None else timeout
+        self.direct_timeout = DIRECT_TIMEOUT if timeout is None else timeout
 
         # Set up signer
         if signer:
@@ -77,9 +85,14 @@ class PaymentGatewayClient:
         services: Optional[list] = None,
         service_id: Optional[str] = None,
         signature_override: Optional[str] = None,
+        mode: Optional[SessionMode] = None,
+        mobile_money: Optional[MobileMoney] = None,
         **extra: Any,
     ) -> PaymentSessionResponse:
         """Create a payment session.
+
+        With ``mode="direct"``, the mobile money prompt is sent to the customer's phone and
+        there is no checkout page: ``checkout_url`` is None.
 
         Args:
             amount: Amount in currency units (5000 is 5,000 USD), at least 1
@@ -87,12 +100,14 @@ class PaymentGatewayClient:
             customer: Customer information dict with email, name, and optional phone
             description: Optional payment description
             callback_url: Webhook URL (required by the API, must be public)
-            cancel_url: Cancel redirect URL (required by the API, must be public)
-            success_url: Success redirect URL (required by the API, must be public)
+            cancel_url: Cancel redirect URL (required except in direct mode, must be public)
+            success_url: Success redirect URL (required except in direct mode, must be public)
             transaction_id: Your payment reference (required by the API, unique, at most 50 characters)
             services: Optional list of service items
             service_id: Optional categorization of the payment
             signature_override: Optional pre-computed signature
+            mode: "redirect" (default) or "direct"
+            mobile_money: phone_number and provider_id (required in direct mode)
             **extra: Additional fields for forward compatibility
 
         Returns:
@@ -123,6 +138,14 @@ class PaymentGatewayClient:
         if service_id is not None:
             payload["serviceId"] = service_id
 
+        if mode is not None:
+            payload["mode"] = mode
+        if mobile_money is not None:
+            payload["mobileMoney"] = {
+                "phoneNumber": mobile_money["phone_number"],
+                "providerId": mobile_money["provider_id"],
+            }
+
         # Add any extra fields
         payload.update(extra)
 
@@ -142,12 +165,14 @@ class PaymentGatewayClient:
             "X-SIGNATURE": signature,
         }
 
+        timeout = self.direct_timeout if mode == "direct" else self.timeout
+
         try:
             response = requests.post(
                 f"{self.base_url}/sessions",
                 data=raw_body,
                 headers=headers,
-                timeout=self.timeout,
+                timeout=timeout,
             )
             response.raise_for_status()
             data = response.json()
@@ -176,7 +201,30 @@ class PaymentGatewayClient:
             APIError: If the request fails
             ValueError: If no signature is available
         """
-        signature = signature_override or (self.signer.sign(payment_id) if self.signer else None)
+        return self._get(  # type: ignore[no-any-return]
+            f"/sessions/{quote(payment_id, safe='')}", payment_id, signature_override
+        )
+
+    def get_providers(self, signature_override: Optional[str] = None) -> List[MobileMoneyProvider]:
+        """List the mobile money operators available now, for direct sessions.
+
+        Provider IDs can change: call this each time, never hardcode or store them.
+
+        Args:
+            signature_override: Optional pre-computed signature
+
+        Returns:
+            Operators with provider_id, provider_name, country and image
+
+        Raises:
+            APIError: If the request fails
+            ValueError: If no signature is available
+        """
+        return self._get("/providers", "providers", signature_override)  # type: ignore[no-any-return]
+
+    def _get(self, path: str, data_to_sign: str, signature_override: Optional[str]) -> Any:
+        """Send a signed GET request and return the response in snake_case."""
+        signature = signature_override or (self.signer.sign(data_to_sign) if self.signer else None)
 
         if not signature:
             raise ValueError(
@@ -192,7 +240,7 @@ class PaymentGatewayClient:
 
         try:
             response = requests.get(
-                f"{self.base_url}/sessions/{quote(payment_id, safe='')}",
+                f"{self.base_url}{path}",
                 headers=headers,
                 timeout=self.timeout,
             )
@@ -200,7 +248,7 @@ class PaymentGatewayClient:
             data = response.json()
 
             # Convert camelCase to snake_case
-            return self._convert_keys_to_snake_case(data)  # type: ignore
+            return self._convert_keys_to_snake_case(data)
         except RequestException as e:
             self._raise_api_error(e)
             raise  # This line is unreachable but makes mypy happy

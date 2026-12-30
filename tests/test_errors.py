@@ -1,6 +1,6 @@
 """Tests for the errors module."""
 
-from typing import Any, Optional
+from typing import Any, Dict, Optional
 
 import pytest
 
@@ -69,3 +69,12 @@ def test_api_error_repr() -> None:
 def test_error_message(body: Any, expected: Optional[str]) -> None:
     """Test message extraction from every error body format."""
     assert error_message(body) == expected
+
+
+@pytest.mark.parametrize(
+    ("headers", "expected"),
+    [({"Retry-After": "30"}, 30), ({"retry-after": "5"}, 5), ({"Retry-After": "soon"}, None), ({}, None), (None, None)],
+)
+def test_retry_after(headers: Optional[Dict[str, str]], expected: Optional[int]) -> None:
+    """Test the Retry-After header on errors."""
+    assert APIError("Rate limit exceeded", status=429, headers=headers).retry_after == expected

@@ -56,6 +56,16 @@ class TestClientInitialization:
         )
         assert client.base_url == "https://custom.example.com/api"
 
+    def test_init_with_base_url_trailing_slash(self) -> None:
+        """Test that a trailing slash in the base URL is accepted."""
+        client = PaymentGatewayClient(api_key="test-key", base_url="https://custom.example.com/api/")
+        assert client.base_url == "https://custom.example.com/api"
+
+    def test_init_with_unknown_environment(self) -> None:
+        """Test that a wrong environment fails with a clear error."""
+        with pytest.raises(ValueError, match="'production'"):
+            PaymentGatewayClient(api_key="test-key", environment="production")  # type: ignore[arg-type]
+
     def test_init_without_secret_or_signer(self) -> None:
         """Test client initialization without secret or signer."""
         client = PaymentGatewayClient(api_key="test-key")
@@ -278,6 +288,14 @@ class TestGetPayment:
         assert payment["expired"] is False
         assert len(payment["services"]) == 1
         assert mock_get.called
+
+    def test_get_payment_request(self, mocker: MockerFixture) -> None:
+        """Test that the ID is escaped and the SDK identifies itself."""
+        mock_get = mocker.patch("requests.get")
+        mock_get.return_value.json.return_value = {}
+        PaymentGatewayClient(api_key="k", api_secret="s").get_payment("a/../b?x")
+        assert mock_get.call_args[1]["headers"]["User-Agent"].startswith("acoriss-payment-gateway-python/")
+        assert mock_get.call_args[0][0].endswith("/sessions/a%2F..%2Fb%3Fx")
 
     def test_get_payment_without_signature_raises(self) -> None:
         """Test that getting payment without signature raises ValueError."""

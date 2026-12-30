@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "acoriss-payment-gateway"
-version = "0.1.4"
+dynamic = ["version"]
 description = "Python SDK for Acoriss Payment Gateway"
 readme = "README.md"
 authors = [
@@ -43,6 +43,9 @@ dev = [
 Homepage = "https://github.com/Acoriss-RDC/payment-gateway-python-sdk"
 Repository = "https://github.com/Acoriss-RDC/payment-gateway-python-sdk"
 Documentation = "https://github.com/Acoriss-RDC/payment-gateway-python-sdk#readme"
+
+[tool.setuptools.dynamic]
+version = {attr = "acoriss_payment_gateway._version.__version__"}
 
 [tool.setuptools.packages.find]
 where = ["."]

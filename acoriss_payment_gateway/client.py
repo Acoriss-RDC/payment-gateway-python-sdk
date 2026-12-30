@@ -1,11 +1,13 @@
 """Main client for the Acoriss Payment Gateway SDK."""
 
 import json
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Optional, Union
+from urllib.parse import quote
 
 import requests
 from requests.exceptions import RequestException
 
+from acoriss_payment_gateway._version import __version__
 from acoriss_payment_gateway.errors import APIError, error_message
 from acoriss_payment_gateway.signer import HmacSha256Signer, SignerInterface
 from acoriss_payment_gateway.types import (
@@ -18,6 +20,8 @@ BASE_URLS: Dict[Environment, str] = {
     "sandbox": "https://sandbox.checkout.rdcard.net/api/v1",
     "live": "https://checkout.rdcard.net/api/v1",
 }
+
+USER_AGENT = f"acoriss-payment-gateway-python/{__version__}"
 
 
 class PaymentGatewayClient:
@@ -43,10 +47,13 @@ class PaymentGatewayClient:
             timeout: Request timeout in seconds (default: 15.0)
 
         Raises:
-            ValueError: If neither api_secret nor signer is provided
+            ValueError: If the environment is unknown and no base_url is given
         """
+        if not base_url and environment not in BASE_URLS:
+            raise ValueError(f"Unknown environment {environment!r}. Use 'sandbox' or 'live'.")
+
         self.api_key = api_key
-        self.base_url = base_url or BASE_URLS[environment]
+        self.base_url = (base_url or BASE_URLS[environment]).rstrip("/")
         self.timeout = timeout
 
         # Set up signer
@@ -59,7 +66,7 @@ class PaymentGatewayClient:
 
     def create_session(
         self,
-        amount: int,
+        amount: Union[int, float],
         currency: str,
         customer: Dict[str, Any],
         description: Optional[str] = None,
@@ -75,14 +82,14 @@ class PaymentGatewayClient:
         """Create a payment session.
 
         Args:
-            amount: Amount
+            amount: Amount in currency units (5000 is 5,000 USD), at least 1
             currency: Currency code (e.g., "USD")
             customer: Customer information dict with email, name, and optional phone
             description: Optional payment description
-            callback_url: Optional webhook callback URL
-            cancel_url: Optional cancel redirect URL
-            success_url: Optional success redirect URL
-            transaction_id: Optional merchant reference ID
+            callback_url: Webhook URL (required by the API, must be public)
+            cancel_url: Cancel redirect URL (required by the API, must be public)
+            success_url: Success redirect URL (required by the API, must be public)
+            transaction_id: Your payment reference (required by the API, unique, at most 50 characters)
             services: Optional list of service items
             service_id: Optional categorization of the payment
             signature_override: Optional pre-computed signature
@@ -130,6 +137,7 @@ class PaymentGatewayClient:
 
         headers = {
             "Content-Type": "application/json",
+            "User-Agent": USER_AGENT,
             "X-API-KEY": self.api_key,
             "X-SIGNATURE": signature,
         }
@@ -144,7 +152,7 @@ class PaymentGatewayClient:
             response.raise_for_status()
             data = response.json()
 
-            # Convert snake_case to camelCase for consistency with API
+            # Convert camelCase to snake_case
             return self._convert_keys_to_snake_case(data)  # type: ignore
         except RequestException as e:
             self._raise_api_error(e)
@@ -158,7 +166,7 @@ class PaymentGatewayClient:
         """Retrieve a payment by ID.
 
         Args:
-            payment_id: The payment ID (e.g., 'pay_1234567890')
+            payment_id: The session ID returned by create_session
             signature_override: Optional pre-computed signature
 
         Returns:
@@ -177,13 +185,14 @@ class PaymentGatewayClient:
             )
 
         headers = {
+            "User-Agent": USER_AGENT,
             "X-API-KEY": self.api_key,
             "X-SIGNATURE": signature,
         }
 
         try:
             response = requests.get(
-                f"{self.base_url}/sessions/{payment_id}",
+                f"{self.base_url}/sessions/{quote(payment_id, safe='')}",
                 headers=headers,
                 timeout=self.timeout,
             )

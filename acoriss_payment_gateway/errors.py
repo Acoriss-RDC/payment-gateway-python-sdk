@@ -43,6 +43,14 @@ class APIError(Exception):
         self.data = data
         self.headers = headers
 
+    @property
+    def retry_after(self) -> Optional[int]:
+        """Seconds to wait before retrying, from the Retry-After header (sent with 429)."""
+        for name, value in (self.headers or {}).items():
+            if name.lower() == "retry-after" and value.strip().isdecimal():
+                return int(value)
+        return None
+
     def __str__(self) -> str:
         """Return string representation of the error."""
         if self.status:

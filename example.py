@@ -1,7 +1,6 @@
 """Example usage of the Acoriss Payment Gateway SDK."""
 
-from acoriss_payment_gateway import PaymentGatewayClient
-from acoriss_payment_gateway.errors import APIError
+from acoriss_payment_gateway import APIError, PaymentGatewayClient
 
 
 def main() -> None:
@@ -16,7 +15,7 @@ def main() -> None:
     # Create a payment session
     try:
         session = client.create_session(
-            amount=5000,  # Amount in cents ($50.00)
+            amount=5000,  # 5,000 USD, not cents
             currency="USD",
             customer={
                 "email": "john@example.com",
@@ -27,7 +26,7 @@ def main() -> None:
             callback_url="https://example.com/api/callback",
             cancel_url="https://example.com/cancel",
             success_url="https://example.com/success",
-            transaction_id="order_1234",
+            transaction_id="order_1234",  # unique for each session
             services=[
                 {
                     "name": "express_delivery",

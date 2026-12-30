@@ -57,3 +57,11 @@ def test_custom_signer_implementation() -> None:
 
     signer = CustomSigner()
     assert signer.sign("any-data") == "custom-signature"
+
+
+def test_signers_are_exported_from_package_root() -> None:
+    """Test that signers can be imported from the package root."""
+    import acoriss_payment_gateway as sdk
+
+    assert sdk.HmacSha256Signer is HmacSha256Signer
+    assert sdk.SignerInterface is SignerInterface

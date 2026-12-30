@@ -166,7 +166,7 @@ class PaymentGatewayClient:
         """Retrieve a payment by ID.
 
         Args:
-            payment_id: The payment ID (e.g., 'pay_1234567890')
+            payment_id: The session ID returned by create_session
             signature_override: Optional pre-computed signature
 
         Returns:

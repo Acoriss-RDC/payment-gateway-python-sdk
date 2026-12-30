@@ -2,7 +2,7 @@
 
 ## Installation
 
-### From PyPI (once published)
+### From PyPI
 
 ```bash
 pip install acoriss-payment-gateway
@@ -41,7 +41,7 @@ client = PaymentGatewayClient(
 
 # Create a payment session
 session = client.create_session(
-    amount=5000,  # $50.00 in cents
+    amount=5000,  # 5,000 USD, not cents
     currency="USD",
     customer={
         "email": "customer@example.com",
@@ -49,6 +49,8 @@ session = client.create_session(
         "phone": "+1234567890"
     },
     description="Order #1234",
+    transaction_id="order_1234",  # unique for each session
+    callback_url="https://yoursite.com/webhook",
     success_url="https://yoursite.com/success",
     cancel_url="https://yoursite.com/cancel",
 )
@@ -64,8 +66,7 @@ print(f"Payment Status: {payment['status']}")
 ### With Custom Signer
 
 ```python
-from acoriss_payment_gateway import PaymentGatewayClient
-from acoriss_payment_gateway.signer import SignerInterface
+from acoriss_payment_gateway import PaymentGatewayClient, SignerInterface
 
 class CustomSigner(SignerInterface):
     def sign(self, data: str) -> str:
@@ -150,8 +151,8 @@ make build
 python -m build
 
 # This creates:
-# - dist/acoriss_payment_gateway-0.1.0.tar.gz
-# - dist/acoriss_payment_gateway-0.1.0-py3-none-any.whl
+# - dist/acoriss_payment_gateway-<version>.tar.gz
+# - dist/acoriss_payment_gateway-<version>-py3-none-any.whl
 ```
 
 ## Publishing to PyPI
@@ -186,7 +187,6 @@ acoriss-payment-gateway/
 │   └── test_types.py
 ├── example.py                   # Example usage
 ├── pyproject.toml               # Project metadata & config
-├── setup.py                     # Setup script
 ├── requirements.txt             # Runtime dependencies
 ├── requirements-dev.txt         # Development dependencies
 ├── README.md                    # Package documentation

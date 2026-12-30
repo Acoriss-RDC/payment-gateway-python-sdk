@@ -22,7 +22,7 @@ client = PaymentGatewayClient(
 )
 
 session = client.create_session(
-    amount=5000,
+    amount=5000,  # 5,000 USD, not cents
     currency="USD",
     customer={
         "email": "john@example.com",
@@ -33,8 +33,8 @@ session = client.create_session(
     callback_url="https://example.com/api/callback",
     cancel_url="https://example.com/cancel",
     success_url="https://example.com/success",
-    transaction_id="order_1234",
-    service_id="ecommerce_payment",  # optional: categorize the payment
+    transaction_id="order_1234",  # unique for each session
+    service_id="your-service-id",  # optional: categorize the payment
     services=[
         {
             "name": "express_delivery",
@@ -48,10 +48,12 @@ session = client.create_session(
 print("Checkout URL:", session["checkout_url"])
 ```
 
+`transaction_id` and the three URLs are required by the API. The URLs must be public: `localhost` and private addresses are rejected.
+
 ### Retrieve Payment Status
 
 ```python
-payment = client.get_payment("pay_1234567890")
+payment = client.get_payment(session["id"])
 
 print("Payment Status:", payment["status"])  # 'P' | 'S' | 'C'
 print("Amount:", payment["amount"])
@@ -64,6 +66,12 @@ Payment status values:
 - `'S'` - Succeeded: Payment was successful
 - `'C'` - Canceled: Payment was canceled or failed
 
+The gateway's status is passed through as is, so handle unknown values as not paid.
+
+### Confirm webhooks
+
+Webhooks are not signed. When you receive one, confirm the payment with `get_payment` before fulfilling the order.
+
 ## Signature
 
 By default the SDK computes `X-SIGNATURE` as `HMAC-SHA256(body, apiSecret)` if you provide `api_secret`.
@@ -73,8 +81,7 @@ If your gateway uses a different signing algorithm, you can:
 - Provide a custom signer:
 
 ```python
-from acoriss_payment_gateway import PaymentGatewayClient
-from acoriss_payment_gateway.signer import SignerInterface
+from acoriss_payment_gateway import PaymentGatewayClient, SignerInterface
 
 class CustomSigner(SignerInterface):
     def sign(self, data: str) -> str:
@@ -89,7 +96,7 @@ client = PaymentGatewayClient(
 - Or override per call:
 
 ```python
-client.create_session(payload, signature_override="precomputed-signature")
+client.create_session(..., signature_override="precomputed-signature")
 ```
 
 ## Configuration
@@ -105,19 +112,19 @@ client.create_session(payload, signature_override="precomputed-signature")
 
 ### Methods
 
-#### `create_session(payload, signature_override=None)`
+#### `create_session(amount, currency, customer, ...)`
 
-Creates a new payment session.
+Creates a new payment session. Pass the fields as keyword arguments, or a dict as `create_session(**request)`.
 
 **Parameters:**
-- `amount`: int - Amount
+- `amount`: int or float - Amount in currency units (at least 1)
 - `currency`: str - Currency code (e.g., "USD")
 - `customer`: dict - Customer info with email, name, and optional phone
 - `description`: str (optional) - Payment description
-- `callback_url`: str (optional) - Webhook callback URL
-- `cancel_url`: str (optional) - Cancel redirect URL
-- `success_url`: str (optional) - Success redirect URL
-- `transaction_id`: str (optional) - Merchant reference ID
+- `callback_url`: str (required) - Webhook callback URL
+- `cancel_url`: str (required) - Cancel redirect URL
+- `success_url`: str (required) - Success redirect URL
+- `transaction_id`: str (required) - Merchant reference, unique and at most 50 characters
 - `service_id`: str (optional) - Service categorization identifier
 - `services`: list (optional) - List of service items
 - `signature_override`: str (optional) - Custom signature
@@ -129,17 +136,17 @@ Creates a new payment session.
 Retrieves payment status and details by payment ID.
 
 **Parameters:**
-- `payment_id`: str - The payment ID (e.g., 'pay_1234567890')
+- `payment_id`: str - The session ID returned by `create_session`
 - `signature_override`: str (optional) - Custom signature
 
 **Returns:** dict - Payment details including status, services, and customer info
 
 ## Error Handling
 
-Errors raise `APIError` with `status`, `data`, and `headers` from the HTTP response when available.
+Errors raise `APIError` with `status`, `data`, and `headers` from the HTTP response when available. The message includes the field at fault, for example `amount: Too small`.
 
 ```python
-from acoriss_payment_gateway.errors import APIError
+from acoriss_payment_gateway import APIError
 
 try:
     session = client.create_session(...)
@@ -147,6 +154,7 @@ except APIError as e:
     print(f"Status: {e.status}")
     print(f"Message: {e.message}")
     print(f"Data: {e.data}")
+    print(f"Retry after: {e.retry_after}")  # seconds, on 429 responses
 ```
 
 ## Development

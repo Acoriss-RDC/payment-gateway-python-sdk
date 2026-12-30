@@ -206,7 +206,7 @@ acoriss_payment_gateway/
 2. Update `CHANGELOG.md`
 3. Create a git tag: `git tag -a v0.x.x -m "Release v0.x.x"`
 4. Push tag: `git push origin v0.x.x`
-5. GitHub Actions will automatically publish to PyPI
+5. Publish a GitHub release for the tag: GitHub Actions then publishes to PyPI
 
 ## ❓ Questions?
 

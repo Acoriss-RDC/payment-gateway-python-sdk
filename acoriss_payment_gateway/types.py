@@ -1,6 +1,6 @@
 """Type definitions for the Acoriss Payment Gateway SDK."""
 
-from typing import List, Literal, Optional, Protocol, TypedDict
+from typing import List, Literal, Optional, Protocol, TypedDict, Union
 
 Environment = Literal["sandbox", "live"]
 PaymentStatus = Literal["P", "S", "C"]  # P = Pending, S = Succeeded, C = Canceled
@@ -26,42 +26,55 @@ class CustomerInfo(TypedDict, total=False):
 
     email: str
     name: str
-    phone: Optional[str]
+    phone: str
 
 
 class ServiceItem(TypedDict, total=False):
     """Service item included in payment."""
 
     name: str
-    price: int  # in smallest currency unit (e.g., cents)
-    description: Optional[str]
-    quantity: Optional[int]  # default 1
+    price: Union[int, float]  # in currency units: 12.5 is 12.50 USD
+    description: str
+    quantity: int
 
 
-class PaymentSessionRequest(TypedDict, total=False):
-    """Request payload for creating a payment session."""
+class _PaymentSessionRequired(TypedDict):
+    """Fields the API requires to create a payment session."""
 
-    amount: int
+    amount: Union[int, float]  # in currency units: 5000 is 5,000 USD
     currency: str  # e.g., "USD"
     customer: CustomerInfo
-    description: Optional[str]
-    callback_url: Optional[str]
-    cancel_url: Optional[str]
-    success_url: Optional[str]
-    transaction_id: Optional[str]  # merchant reference
-    service_id: Optional[str]  # categorization of the payment
-    services: Optional[List[ServiceItem]]
+    transaction_id: str  # merchant reference: unique, at most 50 characters
+    callback_url: str
+    cancel_url: str
+    success_url: str
+
+
+class PaymentSessionRequest(_PaymentSessionRequired, total=False):
+    """Arguments of ``create_session``, to pass as ``create_session(**request)``."""
+
+    description: str
+    service_id: str  # categorization of the payment
+    services: List[ServiceItem]
+
+
+class PaymentCustomer(TypedDict):
+    """Customer information in API responses."""
+
+    email: Optional[str]
+    name: Optional[str]
+    phone: Optional[str]
 
 
 class PaymentSessionResponse(TypedDict):
     """Response from creating a payment session."""
 
     id: str
-    amount: int
+    amount: Union[int, float]  # in currency units
     currency: str
     description: Optional[str]
     checkout_url: str
-    customer: CustomerInfo
+    customer: PaymentCustomer
     created_at: str  # ISO date string
     service_id: Optional[str]  # categorization of the payment
 
@@ -72,34 +85,26 @@ class PaymentService(TypedDict):
     id: str
     name: str
     description: Optional[str]
-    quantity: int
-    price: int  # in cents
+    quantity: Optional[int]
+    price: Union[int, float, None]  # in currency units
     currency: Optional[str]  # ISO 4217 or null
     session_id: str
     created_at: str  # ISO date string
-    service_id: Optional[str]  # categorization of the payment
-
-
-class RetrievePaymentCustomer(TypedDict):
-    """Customer info in retrieve payment response."""
-
-    email: Optional[str]
-    phone: Optional[str]
 
 
 class RetrievePaymentResponse(TypedDict):
     """Response from retrieving a payment."""
 
     id: str
-    amount: int  # in cents
+    amount: Union[int, float]  # in currency units
     currency: str  # ISO 4217
     description: Optional[str]
     transaction_id: str
-    customer: RetrievePaymentCustomer
+    customer: PaymentCustomer
     created_at: str  # ISO date string
     expired: bool
     services: List[PaymentService]
-    status: PaymentStatus  # 'P' = Pending, 'S' = Succeeded, 'C' = Canceled
+    status: Union[PaymentStatus, str]  # usually P, S or C; other gateway codes are passed through
     service_id: Optional[str]  # categorization of the payment
 
 

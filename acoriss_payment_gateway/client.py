@@ -1,7 +1,7 @@
 """Main client for the Acoriss Payment Gateway SDK."""
 
 import json
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Optional, Union
 from urllib.parse import quote
 
 import requests
@@ -66,7 +66,7 @@ class PaymentGatewayClient:
 
     def create_session(
         self,
-        amount: int,
+        amount: Union[int, float],
         currency: str,
         customer: Dict[str, Any],
         description: Optional[str] = None,
@@ -82,14 +82,14 @@ class PaymentGatewayClient:
         """Create a payment session.
 
         Args:
-            amount: Amount
+            amount: Amount in currency units (5000 is 5,000 USD), at least 1
             currency: Currency code (e.g., "USD")
             customer: Customer information dict with email, name, and optional phone
             description: Optional payment description
-            callback_url: Optional webhook callback URL
-            cancel_url: Optional cancel redirect URL
-            success_url: Optional success redirect URL
-            transaction_id: Optional merchant reference ID
+            callback_url: Webhook URL (required by the API, must be public)
+            cancel_url: Cancel redirect URL (required by the API, must be public)
+            success_url: Success redirect URL (required by the API, must be public)
+            transaction_id: Your payment reference (required by the API, unique, at most 50 characters)
             services: Optional list of service items
             service_id: Optional categorization of the payment
             signature_override: Optional pre-computed signature
@@ -152,7 +152,7 @@ class PaymentGatewayClient:
             response.raise_for_status()
             data = response.json()
 
-            # Convert snake_case to camelCase for consistency with API
+            # Convert camelCase to snake_case
             return self._convert_keys_to_snake_case(data)  # type: ignore
         except RequestException as e:
             self._raise_api_error(e)

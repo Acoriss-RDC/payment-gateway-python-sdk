@@ -65,6 +65,9 @@ def test_payment_session_request_typed_dict() -> None:
         },
         "description": "Test payment",
         "transaction_id": "tx_123",
+        "callback_url": "https://example.com/callback",
+        "cancel_url": "https://example.com/cancel",
+        "success_url": "https://example.com/success",
     }
     assert request["amount"] == 5000
     assert request["currency"] == "USD"
@@ -81,8 +84,10 @@ def test_payment_session_response_typed_dict() -> None:
         "customer": {
             "email": "test@example.com",
             "name": "Test User",
+            "phone": None,
         },
         "created_at": "2025-11-15T12:00:00Z",
+        "service_id": None,
     }
     assert response["id"] == "sess_123"
     assert response["checkout_url"] == "https://example.com/checkout"
@@ -115,11 +120,13 @@ def test_retrieve_payment_response_typed_dict() -> None:
         "customer": {
             "email": "test@example.com",
             "phone": "+1234567890",
+            "name": "Test User",
         },
         "created_at": "2025-11-15T12:00:00Z",
         "expired": False,
         "services": [],
         "status": "P",
+        "service_id": None,
     }
     assert response["id"] == "pay_123"
     assert response["status"] == "P"
@@ -136,8 +143,11 @@ def test_service_id_in_payment_session_request() -> None:
             "name": "Test User",
         },
         "description": "Test payment",
-        "transaction_id": "tx_123",
         "service_id": "srv_category_123",
+        "transaction_id": "tx_123",
+        "callback_url": "https://example.com/callback",
+        "cancel_url": "https://example.com/cancel",
+        "success_url": "https://example.com/success",
     }
     assert request["service_id"] == "srv_category_123"
 
@@ -149,6 +159,10 @@ def test_service_id_in_payment_session_request() -> None:
             "email": "test2@example.com",
             "name": "Test User 2",
         },
+        "transaction_id": "tx_123",
+        "callback_url": "https://example.com/callback",
+        "cancel_url": "https://example.com/cancel",
+        "success_url": "https://example.com/success",
     }
     assert request_without_service_id.get("service_id") is None
 
@@ -164,27 +178,12 @@ def test_service_id_in_payment_session_response() -> None:
         "customer": {
             "email": "test@example.com",
             "name": "Test User",
+            "phone": None,
         },
         "created_at": "2025-11-15T12:00:00Z",
         "service_id": "srv_category_456",
     }
     assert response["service_id"] == "srv_category_456"
-
-
-def test_service_id_in_payment_service() -> None:
-    """Test service_id field in PaymentService TypedDict."""
-    service: PaymentService = {
-        "id": "srv_123",
-        "name": "Test Service",
-        "description": "A test service",
-        "quantity": 1,
-        "price": 1000,
-        "currency": "USD",
-        "session_id": "sess_123",
-        "created_at": "2025-11-15T12:00:00Z",
-        "service_id": "srv_category_789",
-    }
-    assert service["service_id"] == "srv_category_789"
 
 
 def test_service_id_in_retrieve_payment_response() -> None:
@@ -198,6 +197,7 @@ def test_service_id_in_retrieve_payment_response() -> None:
         "customer": {
             "email": "test@example.com",
             "phone": "+1234567890",
+            "name": "Test User",
         },
         "created_at": "2025-11-15T12:00:00Z",
         "expired": False,

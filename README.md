@@ -50,6 +50,36 @@ print("Checkout URL:", session["checkout_url"])
 
 `transaction_id` and the three URLs are required by the API. The URLs must be public: `localhost` and private addresses are rejected.
 
+### Direct mobile money (no checkout page)
+
+Send the confirmation prompt straight to the customer's phone. Let the customer pick an operator first:
+
+```python
+providers = client.get_providers()
+# [{"provider_id": ..., "provider_name": ..., "country": ..., "image": ...}]
+
+session = client.create_session(
+    mode="direct",
+    mobile_money={"phone_number": "+243812345678", "provider_id": chosen_provider_id},
+    amount=10,
+    currency="USD",
+    customer={"email": "john@example.com", "name": "John Doe"},
+    callback_url="https://example.com/api/callback",
+    transaction_id="order_1235",
+)
+
+print(session["status"])  # 'P': waiting for the customer to confirm
+```
+
+- Provider IDs can change: call `get_providers` each time, never hardcode or store them.
+- Only DR Congo numbers (+243) are accepted.
+- `cancel_url` and `success_url` are optional, and `checkout_url` is `None`.
+- The result arrives by webhook. You can also call `get_payment(session["id"])`.
+- 400: a field is wrong and nothing was saved. Fix it and reuse the `transaction_id`.
+- 429: more than 3 prompts to the same number in a minute.
+- 502 with a `sessionId` in `e.data[0]`: the payment was refused. Retry with a new `transaction_id`.
+- If the call times out, the prompt may have been sent. Wait for the webhook before charging again.
+
 ### Retrieve Payment Status
 
 ```python
@@ -65,6 +95,7 @@ Payment status values:
 - `'P'` - Pending: Payment is awaiting completion
 - `'S'` - Succeeded: Payment was successful
 - `'C'` - Canceled: Payment was canceled or failed
+- `'F'` - Failed: The gateway refused a direct payment
 
 The gateway's status is passed through as is, so handle unknown values as not paid.
 
@@ -106,7 +137,7 @@ client.create_session(..., signature_override="precomputed-signature")
 - `signer`: SignerInterface (optional; custom signer)
 - `environment`: "sandbox" | "live" (default: "sandbox")
 - `base_url`: str (optional override of base URL)
-- `timeout`: float (default: 15.0 seconds)
+- `timeout`: float (default: 15.0 seconds, or 60.0 to create a direct session)
 
 ## API
 
@@ -122,11 +153,13 @@ Creates a new payment session. Pass the fields as keyword arguments, or a dict a
 - `customer`: dict - Customer info with email, name, and optional phone
 - `description`: str (optional) - Payment description
 - `callback_url`: str (required) - Webhook callback URL
-- `cancel_url`: str (required) - Cancel redirect URL
-- `success_url`: str (required) - Success redirect URL
+- `cancel_url`: str (required except in direct mode) - Cancel redirect URL
+- `success_url`: str (required except in direct mode) - Success redirect URL
 - `transaction_id`: str (required) - Merchant reference, unique and at most 50 characters
 - `service_id`: str (optional) - Service categorization identifier
 - `services`: list (optional) - List of service items
+- `mode`: "redirect" | "direct" (default: "redirect")
+- `mobile_money`: dict (required in direct mode) - `phone_number` and `provider_id`
 - `signature_override`: str (optional) - Custom signature
 
 **Returns:** dict - Session details with checkout URL
@@ -140,6 +173,12 @@ Retrieves payment status and details by payment ID.
 - `signature_override`: str (optional) - Custom signature
 
 **Returns:** dict - Payment details including status, services, and customer info
+
+#### `get_providers(signature_override=None)`
+
+Lists the mobile money operators available now, for direct sessions.
+
+**Returns:** list of dicts - `provider_id`, `provider_name`, `country` and `image`
 
 ## Error Handling
 

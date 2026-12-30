@@ -7,7 +7,10 @@ from acoriss_payment_gateway.signer import HmacSha256Signer, SignerInterface
 from acoriss_payment_gateway.types import (
     ClientConfig,
     CustomerInfo,
+    DirectSessionRequest,
     Environment,
+    MobileMoney,
+    MobileMoneyProvider,
     PaymentCustomer,
     PaymentService,
     PaymentSessionRequest,
@@ -15,6 +18,7 @@ from acoriss_payment_gateway.types import (
     PaymentStatus,
     RetrievePaymentResponse,
     ServiceItem,
+    SessionMode,
 )
 
 __all__ = [
@@ -25,7 +29,10 @@ __all__ = [
     "SignerInterface",
     "ClientConfig",
     "CustomerInfo",
+    "DirectSessionRequest",
     "Environment",
+    "MobileMoney",
+    "MobileMoneyProvider",
     "PaymentCustomer",
     "PaymentService",
     "PaymentSessionRequest",
@@ -33,4 +40,5 @@ __all__ = [
     "PaymentStatus",
     "RetrievePaymentResponse",
     "ServiceItem",
+    "SessionMode",
 ]

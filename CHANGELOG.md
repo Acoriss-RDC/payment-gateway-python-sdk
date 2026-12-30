@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.4] - 2026-12-30
+
+### Fixed
+- Sessions created without `service_id` no longer send `serviceId: null`, which the API rejected with 400
+- API errors returned as a list raise `APIError` with the API's message instead of `AttributeError`
+
 ## [0.1.3] - 2025-12-16
 
 ### Added
@@ -37,6 +43,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Environment support (sandbox/live)
 - Configurable timeouts and base URLs
 
-[0.1.3]: https://github.com/Acoriss-RDC/payment-gateway-python-sdk/releases/tag/v0.1.3
-[0.1.2]: https://github.com/Acoriss-RDC/payment-gateway-python-sdk/releases/tag/v0.1.2
-[0.1.0]: https://github.com/Acoriss-RDC/payment-gateway-python-sdk/releases/tag/v0.1.0
+[0.1.4]: https://pypi.org/project/acoriss-payment-gateway/0.1.4/
+[0.1.3]: https://pypi.org/project/acoriss-payment-gateway/0.1.3/
+[0.1.2]: https://pypi.org/project/acoriss-payment-gateway/0.1.2/
+[0.1.0]: https://pypi.org/project/acoriss-payment-gateway/0.1.0/

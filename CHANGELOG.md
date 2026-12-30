@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-12-30
+
+### Added
+- Direct mode: `create_session(mode="direct", mobile_money=...)` sends the mobile money prompt to the customer's phone, without the checkout page
+- `get_providers()`: the mobile money operators available now
+- `mode` in session and payment responses
+
+### Changed
+- Creating a direct session waits up to 60 seconds by default, because it makes several gateway calls. Other calls still wait 15 seconds
+- Types: `checkout_url` can be `None`, in direct mode only
+
 ## [0.2.0] - 2026-12-30
 
 ### Added

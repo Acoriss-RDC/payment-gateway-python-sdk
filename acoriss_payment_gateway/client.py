@@ -7,6 +7,7 @@ from urllib.parse import quote
 import requests
 from requests.exceptions import RequestException
 
+from acoriss_payment_gateway._version import __version__
 from acoriss_payment_gateway.errors import APIError, error_message
 from acoriss_payment_gateway.signer import HmacSha256Signer, SignerInterface
 from acoriss_payment_gateway.types import (
@@ -19,6 +20,8 @@ BASE_URLS: Dict[Environment, str] = {
     "sandbox": "https://sandbox.checkout.rdcard.net/api/v1",
     "live": "https://checkout.rdcard.net/api/v1",
 }
+
+USER_AGENT = f"acoriss-payment-gateway-python/{__version__}"
 
 
 class PaymentGatewayClient:
@@ -134,6 +137,7 @@ class PaymentGatewayClient:
 
         headers = {
             "Content-Type": "application/json",
+            "User-Agent": USER_AGENT,
             "X-API-KEY": self.api_key,
             "X-SIGNATURE": signature,
         }
@@ -181,6 +185,7 @@ class PaymentGatewayClient:
             )
 
         headers = {
+            "User-Agent": USER_AGENT,
             "X-API-KEY": self.api_key,
             "X-SIGNATURE": signature,
         }

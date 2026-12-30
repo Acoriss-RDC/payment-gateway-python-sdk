@@ -202,7 +202,7 @@ acoriss_payment_gateway/
 
 (For maintainers)
 
-1. Update version in `pyproject.toml`
+1. Update version in `acoriss_payment_gateway/_version.py`
 2. Update `CHANGELOG.md`
 3. Create a git tag: `git tag -a v0.x.x -m "Release v0.x.x"`
 4. Push tag: `git push origin v0.x.x`

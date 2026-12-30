@@ -5,6 +5,25 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - 2026-12-30
+
+### Added
+- `APIError.retry_after`: seconds to wait, from the `Retry-After` header
+- `SignerInterface` and `HmacSha256Signer` can be imported from the package root
+- `PaymentCustomer` type, with the `name` returned by the API
+- Requests identify the SDK and its version in the `User-Agent` header
+
+### Changed
+- An unknown `environment` raises `ValueError` instead of `KeyError`
+- Types match the API: `transaction_id` and the three URLs are required in `PaymentSessionRequest`, amounts can be decimal, and fields the API can return as null are optional
+- Payment IDs are escaped in the request URL
+
+### Removed
+- `service_id` in `PaymentService`: the API does not return it
+
+### Fixed
+- Documentation: amounts are in currency units, not cents
+
 ## [0.1.4] - 2026-12-30
 
 ### Fixed
@@ -43,6 +62,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Environment support (sandbox/live)
 - Configurable timeouts and base URLs
 
+[0.2.0]: https://pypi.org/project/acoriss-payment-gateway/0.2.0/
 [0.1.4]: https://pypi.org/project/acoriss-payment-gateway/0.1.4/
 [0.1.3]: https://pypi.org/project/acoriss-payment-gateway/0.1.3/
 [0.1.2]: https://pypi.org/project/acoriss-payment-gateway/0.1.2/

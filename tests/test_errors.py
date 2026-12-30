@@ -1,6 +1,10 @@
 """Tests for the errors module."""
 
-from acoriss_payment_gateway.errors import APIError
+from typing import Any, Optional
+
+import pytest
+
+from acoriss_payment_gateway.errors import APIError, error_message
 
 
 def test_api_error_basic() -> None:
@@ -41,3 +45,27 @@ def test_api_error_repr() -> None:
     assert "APIError" in repr_str
     assert "Test" in repr_str
     assert "500" in repr_str
+
+
+@pytest.mark.parametrize(
+    ("body", "expected"),
+    [
+        ({"error": "Too Many Requests", "message": "Rate limit exceeded."}, "Rate limit exceeded."),
+        ([{"message": "Session not found"}], "Session not found"),
+        (
+            [
+                {"path": ["amount"], "message": "Too small"},
+                {"path": ["services", 0, "name"], "message": "Required"},
+            ],
+            "amount: Too small; services.0.name: Required",
+        ),
+        ([], None),
+        (["unexpected"], None),
+        ({"message": None}, None),
+        ("<html>Bad gateway</html>", None),
+        (None, None),
+    ],
+)
+def test_error_message(body: Any, expected: Optional[str]) -> None:
+    """Test message extraction from every error body format."""
+    assert error_message(body) == expected

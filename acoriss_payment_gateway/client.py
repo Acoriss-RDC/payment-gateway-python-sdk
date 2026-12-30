@@ -6,7 +6,7 @@ from typing import Any, Dict, Optional
 import requests
 from requests.exceptions import RequestException
 
-from acoriss_payment_gateway.errors import APIError
+from acoriss_payment_gateway.errors import APIError, error_message
 from acoriss_payment_gateway.signer import HmacSha256Signer, SignerInterface
 from acoriss_payment_gateway.types import (
     Environment,
@@ -99,7 +99,6 @@ class PaymentGatewayClient:
             "amount": amount,
             "currency": currency,
             "customer": customer,
-            "serviceId": service_id,
         }
 
         if description is not None:
@@ -229,10 +228,9 @@ class PaymentGatewayClient:
         if exc.response is not None:
             try:
                 data = exc.response.json()
-                message = data.get("message", str(exc))
-            except (ValueError, KeyError):
+            except ValueError:
                 data = exc.response.text
-                message = str(exc)
+            message = error_message(data) or str(exc)
 
             raise APIError(
                 message=message,

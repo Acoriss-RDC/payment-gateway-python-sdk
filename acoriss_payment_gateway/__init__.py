@@ -14,7 +14,7 @@ from acoriss_payment_gateway.types import (
     ServiceItem,
 )
 
-__version__ = "0.1.3"
+__version__ = "0.1.4"
 
 __all__ = [
     "PaymentGatewayClient",

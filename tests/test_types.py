@@ -140,11 +140,11 @@ def test_service_id_in_payment_session_request() -> None:
         "service_id": "srv_category_123",
     }
     assert request["service_id"] == "srv_category_123"
-    
+
     # Test without service_id (optional field)
     request_without_service_id: PaymentSessionRequest = {
         "amount": 3000,
-        "currency": "USD", 
+        "currency": "USD",
         "customer": {
             "email": "test2@example.com",
             "name": "Test User 2",
